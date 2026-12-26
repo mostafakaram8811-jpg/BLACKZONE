@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLACKZONE // FOREST BRIDGE OUTPOST</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: rgba(11, 16, 26, 0.95);
+      --border: rgba(56, 189, 248, 0.24);
+      --alpha: #22d3ee;
+      --bravo: #f43f5e;
+      --accent: #f59e0b;
+      --green: #10b981;
+      --text: #f8fafc;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: 'Cairo', sans-serif;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    #lobby {
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(34, 211, 238, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(244, 63, 94, 0.14), transparent 42%),
+        #05080f;
+    }
+    .lobby-card {
+      width: 100%; max-width: 900px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+      max-height: 94vh; overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+    .box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .dual-box {
+      border-radius: 14px; padding: 13px; display: flex; flex-direction: column; gap: 9px;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255,255,255,0.1);
+    }
+    .dual-box.team-box { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.05); }
+    .dual-box.enemy-box { border-color: rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.05); }
+    .code-badge {
+      background: #03060a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--accent);
+      padding: 6px 12px; border-radius: 10px;
+      font-weight: 800; letter-spacing: 1px;
+    }
+    .approval-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a;
+    }
+    input[type="text"] {
+      background: #03060a; border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff; padding: 9px 12px; border-radius: 10px;
+      font-family: 'JetBrains Mono', monospace; font-size: 14px; width: 100%;
+    }
+    button {
+      border: none; cursor: pointer; font-family: 'Cairo', sans-serif; font-weight: 800;
+      border-radius: 10px; padding: 9px 14px; color: #fff;
+      background: rgba(255, 255, 255, 0.09);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    button:active { transform: scale(0.96); }
+    button:hover { filter: brightness(1.12); }
+    button.active-mode { outline: 2px solid var(--accent); background: rgba(245, 158, 11, 0.24); color: #fde68a; }
+    button.active-diff { outline: 2px solid #22d3ee; background: rgba(34, 211, 238, 0.24); color: #a5f3fc; }
+    button.primary { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #0b0f14; }
+    button.solo { background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff; }
+    button.alpha { background: rgba(34, 211, 238, 0.18); border: 1px solid rgba(34, 211, 238, 0.45); color: #a5f3fc; }
+    button.bravo { background: rgba(244, 63, 94, 0.18); border: 1px solid rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    button.ready { background: linear-gradient(135deg, #10b981, #059669); color: #052e16; }
+    button.train { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(192, 132, 252, 0.5); color: #e9d5ff; }
+    button.daily { background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.45); color: #bae6fd; }
+    .fs-btn {
+      padding: 6px 10px; font-size: 13px; border-radius: 9px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #67e8f9; display: inline-flex; align-items: center; justify-content: center;
+      min-width: 34px; height: 32px; line-height: 1;
+    }
+    .fs-btn.active { background: rgba(34, 211, 238, 0.22); border-color: #22d3ee; color: #fff; }
+
+    .roster { display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
+    .player-chip {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255,255,255,0.1);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px;
+    }
+
+    #game-wrap { position: fixed; inset: 0; display: none; background: #05080f; }
+    #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    #top-hud {
+      position: fixed; top: 8px; left: 10px; right: 10px; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(5, 8, 15, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    #feed-box {
+      position: fixed; top: 52px; right: 10px; z-index: 21;
+      display: flex; flex-direction: column; gap: 4px;
+      pointer-events: none; max-width: 260px;
+    }
+    .feed-item {
+      background: rgba(5, 8, 15, 0.84);
+      border-right: 3px solid var(--accent);
+      padding: 4px 10px; border-radius: 6px;
+      font-size: 11px; font-weight: 700;
+    }
+
+    #bottom-hud {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 22; display: flex; flex-direction: column; align-items: center; gap: 5px;
+      pointer-events: none; width: min(380px, 78vw);
+    }
+    .hp-bar-wrap {
+      width: 100%; height: 15px; border-radius: 999px;
+      background: rgba(5, 8, 15, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      overflow: hidden; position: relative;
+    }
+    #hp-bar-fill {
+      height: 100%; width: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.1s ease, background 0.2s ease;
+    }
+    .hp-bar-label {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000;
+    }
+    .bottom-info {
+      display: flex; align-items: center; gap: 9px;
+      font-size: 11px; font-weight: 800;
+      background: rgba(5, 8, 15, 0.86);
+      border: 1px solid var(--border);
+      padding: 3px 12px; border-radius: 999px;
+    }
+
+    #reload-wrap {
+      display: none; width: 190px; height: 6px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15); overflow: hidden;
+    }
+    #reload-fill { height: 100%; width: 0%; background: #f59e0b; }
+
+    #minimap-box {
+      position: fixed; top: 52px; left: 10px; z-index: 21;
+      width: 170px; height: 108px;
+      background: rgba(5, 8, 15, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 10px; overflow: hidden;
+      pointer-events: none;
+    }
+    #minimap-canvas { width: 100%; height: 100%; display: block; }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.76);
+      align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-card {
+      width: 100%; max-width: 480px;
+      background: var(--panel); border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: 88vh; overflow-y: auto;
+    }
+    .invite-card {
+      width: 100%; max-width: 400px; text-align: center;
+      background: var(--panel); border: 1px solid rgba(34, 211, 238, 0.55);
+      border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+    }
+    .weapon-item, .quest-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 12px; border-radius: 12px;
+    }
+    .weapon-item.equipped { border-color: #10b981; background: rgba(16, 185, 129, 0.14); }
+
+    #hud-controls { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+    .ctrl-btn {
+      position: fixed; pointer-events: auto;
+      border-radius: 999px;
+      background: rgba(11, 18, 30, 0.68);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      color: #f8fafc;
+      font-size: 12px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      touch-action: none;
+      width: 58px; height: 58px;
+    }
+    .ctrl-btn.active { background: rgba(245, 158, 11, 0.45); border-color: var(--accent); }
+    .ctrl-btn.fire-btn {
+      width: 76px; height: 76px;
+      background: rgba(244, 63, 94, 0.36);
+      border-color: rgba(244, 63, 94, 0.9);
+      font-size: 14px;
+    }
+    .ctrl-btn.joystick-base {
+      width: 108px; height: 108px;
+      background: rgba(11, 18, 30, 0.42);
+      border: 2px dashed rgba(34, 211, 238, 0.45);
+    }
+    #joy-knob {
+      width: 42px; height: 42px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.6);
+      border: 2px solid #cffafe;
+      pointer-events: none;
+    }
+    .edit-mode .ctrl-btn {
+      border-style: dashed; border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.2); cursor: move;
+    }
+    #edit-banner {
+      display: none;
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+      z-index: 35; background: rgba(245, 158, 11, 0.95); color: #0b0f14;
+      padding: 7px 16px; border-radius: 999px; font-weight: 900; font-size: 12px;
+      gap: 10px; align-items: center;
+    }
+    .edit-mode #edit-banner { display: flex; }
+
+    #shop-prompt {
+      display: none; position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      z-index: 30; background: rgba(245, 158, 11, 0.95); color: #0b0f14;
+      padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 12px;
+      cursor: pointer;
+    }
+
+    #scope-vignette {
+      display: none;
+      position: fixed; inset: 0; z-index: 15; pointer-events: none;
+      box-shadow: inset 0 0 120px 60px rgba(0, 0, 0, 0.85);
+      border: 2px solid rgba(34, 211, 238, 0.35);
+    }
+
+    #damage-vignette {
+      opacity: 0;
+      position: fixed; inset: 0; z-index: 16; pointer-events: none;
+      background: radial-gradient(circle, rgba(244, 63, 94, 0) 52%, rgba(220, 38, 38, 0.58) 100%);
+      transition: opacity 0.12s ease-out;
+    }
+
+    #match-end-modal {
+      display: none; position: fixed; inset: 0; z-index: 60;
+      background: rgba(3, 6, 12, 0.86);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .match-end-card {
+      width: 100%; max-width: 420px; text-align: center;
+      background: var(--panel); border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. LOBBY -->
+  <div id="lobby">
+    <div class="lobby-card">
+      <div class="row">
+        <div>
+          <h1 class="mono" style="margin:0; font-size:22px; color:#22d3ee;">BLACKZONE // FOREST BRIDGE OUTPOST</h1>
+          <div style="font-size:12px; color:#94a3b8;">فورة من 20 • وميض ضرر أحمر • سلاح AR-40 (40 طلقة) • فريمات عالية جداً</div>
+        </div>
+        <div class="row">
+          <button id="lobby-daily-btn" class="daily" style="font-size:12px;">🎯 المهام اليومية</button>
+          <button id="hq-toggle-btn" class="fs-btn" style="font-size:11px; width:auto; padding:0 10px;" title="جودة العرض">HD</button>
+          <div class="hud-pill mono" style="border-color:rgba(34,211,238,0.4);">
+            <span id="conn-state">READY</span>
+          </div>
+          <button class="fs-btn" id="lobby-fs-btn" title="ملء الشاشة">⛶</button>
+        </div>
+      </div>
+
+      <div class="box" style="gap:8px;">
+        <div style="font-weight:800; font-size:13px; color:#fde68a;">1) اختار نمط اللعب:</div>
+        <div class="row" style="justify-content:flex-start;">
+          <button id="mode-solo-btn" class="active-mode" style="flex:1;">🤖 لعب فردي (ضد بوتات)</button>
+          <button id="mode-squad-btn" style="flex:1;">فرق أونلاين (2 ضد 2 / سكواد)</button>
+          <button id="mode-1v1-btn" style="flex:1;">⚔️ 1 ضد 1 بكود</button>
+          <button id="mode-train-btn" class="train" style="flex:1;">تدريب (Range)</button>
+        </div>
+
+        <div id="bot-diff-box" class="row" style="margin-top:4px; justify-content:flex-start;">
+          <span style="font-size:12px; font-weight:800; color:#67e8f9;">مستوى البوتات:</span>
+          <button id="diff-easy-btn" style="flex:1; font-size:12px;">سهل (Easy)</button>
+          <button id="diff-medium-btn" class="active-diff" style="flex:1; font-size:12px;">متوسط (Medium)</button>
+          <button id="diff-hard-btn" style="flex:1; font-size:12px;">هارد (Hard)</button>
+        </div>
+      </div>
+
+      <button id="quick-solo-btn" class="solo" style="width:100%; padding:13px; font-size:15px;">
+        ⚡ ابدأ فوراً فورة من 20 ضد البوتات
+      </button>
+
+      <!-- Dedicated 1v1 Invitation Card -->
+      <div id="mode-1v1-panel" class="box" style="display:none; border-color:rgba(34,211,238,0.45); background:rgba(34,211,238,0.04);">
+        <div class="row">
+          <div style="font-weight:900; font-size:14px; color:#67e8f9;">⚔️ تحدي 1 ضد 1 بكود شخصي</div>
+          <span class="approval-pill mono" id="duel-status-pill">في انتظار ربط الكود</span>
+        </div>
+        <div class="grid-2">
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <span style="font-size:12px; color:#94a3b8;">كودك الشخصي (شاركه مع خصمك):</span>
+            <div class="row" style="justify-content:flex-start;">
+              <span id="my-1v1-code" class="code-badge mono">SQ-....</span>
+              <button id="copy-1v1-btn" style="font-size:12px;">نسخ الكود</button>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <span style="font-size:12px; color:#94a3b8;">أدخل كود الخصم لإرسال تحدي:</span>
+            <div class="row" style="flex-wrap:nowrap;">
+              <input id="duel-target-input" type="text" dir="ltr" placeholder="SQ-XXXX" />
+              <button id="send-1v1-btn" class="primary" style="white-space:nowrap;">إرسال تحدي 1v1</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <button id="duel-ready-btn" class="ready" style="flex:1;">مستعد (Ready)</button>
+          <span id="duel-ready-info" class="mono" style="font-size:12px; color:#cbd5e1;">الجاهزون: 0 / 2</span>
+        </div>
+      </div>
+
+      <!-- Dual-Code Squad & Enemy Challenge System -->
+      <div id="mode-squad-panel" class="grid-2" style="display:none;">
+        <div class="dual-box team-box">
+          <div class="row">
+            <div style="font-weight:900; font-size:14px; color:#67e8f9;">1) تكوين فريق (السكواد الخاص بك)</div>
+            <span id="my-team-code" class="code-badge mono" style="border-color:rgba(34,211,238,0.55); color:#67e8f9;">TM-....</span>
+          </div>
+          <div class="row" style="justify-content:flex-start;">
+            <button id="copy-team-code-btn" class="alpha" style="font-size:12px;">نسخ كود فريقك</button>
+            <span style="font-size:11px; color:#94a3b8;">شاركه مع صحابك أو للبحث</span>
+          </div>
+          <input id="teammate-code-input" type="text" dir="ltr" placeholder="أدخل كود صاحبك مثل SQ-XXXX" />
+          <div class="row">
+            <button id="invite-teammate-btn" class="alpha" style="flex:1;">طلب انضمام / دعوة للفريق</button>
+            <button id="ready-btn" class="ready" style="flex:1;">مستعد (Ready)</button>
+          </div>
+        </div>
+
+        <div class="dual-box enemy-box">
+          <div class="row">
+            <div style="font-weight:900; font-size:14px; color:#fda4af;">2) مواجهة الفريق العدو (تحدي فريق)</div>
+            <span class="approval-pill mono" id="enemy-approval-pill">موافقات العدو: 0 / 0</span>
+          </div>
+          <div style="font-size:11px; color:#94a3b8;">أدخل كود الفريق العدو لإرسال التحدي لكل أفرادهم والموافقة عليه</div>
+          <input id="enemy-team-code-input" type="text" dir="ltr" placeholder="أدخل كود الفريق العدو مثل TM-YYYY" />
+          <div class="row">
+            <button id="challenge-enemy-btn" class="bravo" style="flex:1;">إرسال تحدي للفريق العدو</button>
+          </div>
+          <div id="enemy-approval-detail" style="font-size:11px; color:#fde68a;">لن تبدأ المباراة حتى يوافق كل أفراد الفريق العدو ويضغطوا مستعد</div>
+        </div>
+      </div>
+
+      <div class="box" style="padding:10px 12px;">
+        <div class="row">
+          <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:200px;">
+            <span style="font-size:12px; color:#94a3b8; white-space:nowrap;">اسمك داخل الجيم:</span>
+            <input id="player-name-input" type="text" placeholder="اسمك داخل الجيم" maxlength="12" value="Soldier" style="max-width:200px;" />
+          </div>
+          <div style="font-size:11px; color:#94a3b8;">
+            تعمير: <b>R</b> • متجر: <b>B</b> • كفر: <b>C / Z</b> • الهدف: <b>20 نقطة</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="box" style="border-color:rgba(34,211,238,0.3);">
+          <div class="row"><span style="color:#67e8f9; font-weight:800;">فريق ألفا (<span id="alpha-count">1</span>/<span id="alpha-cap">4</span>)</span></div>
+          <div id="alpha-roster" class="roster"></div>
+        </div>
+        <div class="box" style="border-color:rgba(244,63,94,0.3);">
+          <div class="row"><span style="color:#fda4af; font-weight:800;">فريق برافو (<span id="bravo-count">0</span>/<span id="bravo-cap">4</span>)</span></div>
+          <div id="bravo-roster" class="roster"></div>
+        </div>
+      </div>
+
+      <button id="start-match-btn" class="primary" style="width:100%; padding:12px;">ابدأ الحلبة</button>
+    </div>
+  </div>
+
+  <!-- 2. GAME ARENA -->
+  <div id="game-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div id="scope-vignette"></div>
+    <div id="damage-vignette"></div>
+
+    <div id="top-hud">
+      <div class="hud-pill mono" id="hud-left-stats">
+        <span style="color:#22d3ee;">A: <span id="score-alpha">0</span>/20</span>
+        <span style="color:#64748b;">|</span>
+        <span style="color:#f43f5e;">B: <span id="score-bravo">0</span>/20</span>
+        <span style="color:#64748b;">|</span>
+        <span id="diff-badge" style="color:#fde68a;">MED</span>
+        <span style="color:#64748b;">|</span>
+        <span id="fps-txt" style="color:#34d399;">60 FPS</span>
+      </div>
+      <div class="hud-pill">
+        <button id="open-daily-btn" style="padding:4px 9px; font-size:11px; background:rgba(56,189,248,0.25); color:#bae6fd;">مهام 🎯</button>
+        <button id="open-shop-btn" style="padding:4px 9px; font-size:11px; background:rgba(245,158,11,0.28); color:#fde68a;">متجر ($)</button>
+        <button id="toggle-edit-btn" style="padding:4px 9px; font-size:11px;">تعديل الأزرار</button>
+        <button class="fs-btn" id="hud-fs-btn" title="ملء الشاشة" style="height:28px; min-width:30px; font-size:12px;">⛶</button>
+        <button id="exit-game-btn" style="padding:4px 9px; font-size:11px; background:rgba(244,63,94,0.32);">خروج</button>
+      </div>
+    </div>
+
+    <div id="feed-box"></div>
+
+    <div id="minimap-box">
+      <canvas id="minimap-canvas" width="170" height="108"></canvas>
+    </div>
+
+    <button id="shop-prompt">🛒 اضغط لفتح متجر الأسلحة</button>
+
+    <div id="bottom-hud">
+      <div id="reload-wrap"><div id="reload-fill"></div></div>
+      <div class="hp-bar-wrap">
+        <div id="hp-bar-fill"></div>
+        <div class="hp-bar-label mono" id="hp-txt">HP 100 / 100</div>
+      </div>
+      <div class="bottom-info mono">
+        <span style="color:#facc15;">$<span id="money-txt">250</span></span>
+        <span style="color:#64748b;">|</span>
+        <span id="ammo-txt" style="color:#fb923c;">12/12</span>
+        <span style="color:#64748b;">|</span>
+        <span id="weapon-txt" style="color:#e2e8f0;">PISTOL</span>
+        <span style="color:#64748b;">|</span>
+        <span id="stance-txt" style="color:#38bdf8; font-family:'Cairo';">وقوف</span>
+      </div>
+    </div>
+
+    <div id="hud-controls">
+      <div id="btn-joy" class="ctrl-btn joystick-base" data-key="joy"><div id="joy-knob"></div></div>
+      <button id="btn-fire" class="ctrl-btn fire-btn" data-key="fire">نار</button>
+      <button id="btn-reload" class="ctrl-btn" data-key="reload">تعمير</button>
+      <button id="btn-scope" class="ctrl-btn" data-key="scope">سكوب</button>
+      <button id="btn-jump" class="ctrl-btn" data-key="jump">قفز</button>
+      <button id="btn-crouch" class="ctrl-btn" data-key="crouch">توطية</button>
+      <button id="btn-prone" class="ctrl-btn" data-key="prone">نوم</button>
+    </div>
+
+    <div id="edit-banner">
+      <span>اسحب أي زرار للمكان اللي يعجبك</span>
+      <button id="save-layout-btn" style="background:#0b0f14; color:#fff; padding:5px 12px; font-size:11px;">حفظ</button>
+      <button id="reset-layout-btn" style="background:rgba(0,0,0,0.2); color:#0b0f14; padding:5px 10px; font-size:11px;">افتراضي</button>
+    </div>
+  </div>
+
+  <!-- Weapon Shop Modal -->
+  <div id="shop-modal" class="modal-bg">
+    <div class="modal-card">
+      <div class="row">
+        <div style="font-size:17px; font-weight:900; color:#f59e0b;">🛒 متجر الأسلحة والمعدات</div>
+        <div class="mono" style="color:#facc15; font-weight:800;">$<span id="shop-money">250</span></div>
+      </div>
+      <div id="shop-items" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <button id="close-shop-btn" class="primary" style="width:100%;">إغلاق المتجر</button>
+    </div>
+  </div>
+
+  <!-- Daily Quests Modal -->
+  <div id="daily-modal" class="modal-bg">
+    <div class="modal-card" style="border-color:rgba(56,189,248,0.5);">
+      <div class="row">
+        <div style="font-size:17px; font-weight:900; color:#38bdf8;">🎯 ضرب اليوميات (مهام يومية)</div>
+        <div class="mono" style="font-size:11px; color:#94a3b8;" id="daily-date"></div>
+      </div>
+      <div id="daily-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <button id="close-daily-btn" class="primary" style="width:100%;">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- Invitation / Approval Modal -->
+  <div id="invite-modal" class="modal-bg">
+    <div class="invite-card">
+      <div id="invite-title" style="font-size:18px; font-weight:900; color:#22d3ee;">دعوة جديدة</div>
+      <div id="invite-body" style="font-size:14px; color:#e2e8f0; line-height:1.6;"></div>
+      <div id="invite-code-tag" class="code-badge mono" style="display:none; align-self:center;"></div>
+      <div class="row" style="gap:10px;">
+        <button id="invite-accept-btn" class="ready" style="flex:1; padding:11px;">موافق (OK)</button>
+        <button id="invite-decline-btn" class="bravo" style="flex:1; padding:11px;">رفض</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match End Modal (Race to 20) -->
+  <div id="match-end-modal">
+    <div class="match-end-card">
+      <div id="match-end-title" style="font-size:24px; font-weight:900; color:#22d3ee;">انتهت الفورة!</div>
+      <div id="match-end-sub" class="mono" style="font-size:15px; color:#fde68a;">Alpha 20 - 0 Bravo</div>
+      <div class="row" style="gap:10px;">
+        <button id="rematch-btn" class="primary" style="flex:1; padding:11px;">فورة جديدة (20)</button>
+        <button id="end-lobby-btn" style="flex:1; padding:11px;">العودة للوبي</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WIN_SCORE = 20;
+
+    // ---------- Fullscreen & DPR Quality ----------
+    function toggleFullscreen() {
+      const doc = document, el = document.documentElement;
+      const isFs = doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement;
+      if (!isFs) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+        if (req) req.call(el).catch(() => {});
+      } else {
+        const exit = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+        if (exit) exit.call(doc).catch(() => {});
+      }
+    }
+    function syncFullscreenUI() {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+      ['lobby-fs-btn', 'hud-fs-btn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.classList.toggle('active', isFs);
+        btn.textContent = isFs ? '🗗' : '⛶';
+      });
+    }
+    document.getElementById('lobby-fs-btn').addEventListener('click', toggleFullscreen);
+    document.getElementById('hud-fs-btn').addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreenUI);
+
+    let highQualityDpr = false;
+    const hqBtn = document.getElementById('hq-toggle-btn');
+    hqBtn.addEventListener('click', () => {
+      highQualityDpr = !highQualityDpr;
+      hqBtn.textContent = highQualityDpr ? 'HQ' : 'FPS';
+      hqBtn.classList.toggle('active', highQualityDpr);
+      resize();
+    });
+
+    // ---------- Audio SFX ----------
+    let audioCtx = null;
+    function getCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+    function playTone(freqStart, freqEnd, dur, type = 'triangle', vol = 0.07) {
+      try {
+        const c = getCtx(), o = c.createOscillator(), g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freqStart, c.currentTime);
+        o.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), c.currentTime + dur);
+        g.gain.setValueAtTime(vol, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+        o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+      } catch {}
+    }
+    function playShotSound(id) {
+      const f = id === 'sniper' ? 110 : id === 'shotgun' ? 135 : id === 'smg' ? 250 : 190;
+      playTone(f, 35, id === 'sniper' ? 0.15 : 0.08, id === 'sniper' ? 'sawtooth' : 'triangle', 0.08);
+    }
+    function playHitSound() { playTone(920, 420, 0.055, 'sine', 0.065); }
+    function playKillSound() { playTone(520, 1080, 0.13, 'square', 0.055); }
+    function playReloadSound() { playTone(320, 620, 0.11, 'triangle', 0.055); }
+    function playPickupSound() { playTone(440, 880, 0.12, 'sine', 0.065); }
+
+    // ---------- Weapons (includes AR-40) ----------
+    const WEAPONS = {
+      pistol:  { id: 'pistol',  name: 'مسدس ليزر (Pistol)',        price: 0,   dmg: 22, rate: 0.19,  speed: 760,  pellets: 1, spread: 0.04,  mag: 12, reload: 1.05, len: 15, w: 4.5, color: '#94a3b8', accent: '#38bdf8' },
+      smg:     { id: 'smg',     name: 'رشاش سريع (SMG)',           price: 250, dmg: 17, rate: 0.085, speed: 820,  pellets: 1, spread: 0.08,  mag: 30, reload: 1.35, len: 19, w: 5.5, color: '#475569', accent: '#22d3ee' },
+      shotgun: { id: 'shotgun', name: 'شوتجن (Shotgun)',           price: 400, dmg: 16, rate: 0.50,  speed: 700,  pellets: 5, spread: 0.18,  mag: 6,  reload: 1.7,  len: 23, w: 7.5, color: '#5c3d24', accent: '#fb923c' },
+      rifle:   { id: 'rifle',   name: 'بندقية هجومية (AR)',       price: 550, dmg: 32, rate: 0.125, speed: 900,  pellets: 1, spread: 0.03,  mag: 25, reload: 1.5,  len: 26, w: 5.5, color: '#334155', accent: '#f59e0b' },
+      ar40:    { id: 'ar40',    name: 'رشاش 40 طلقة (AR-40)',      price: 650, dmg: 28, rate: 0.095, speed: 940,  pellets: 1, spread: 0.035, mag: 40, reload: 1.65, len: 30, w: 6.5, color: '#1e293b', accent: '#10b981' },
+      sniper:  { id: 'sniper',  name: 'قناصة (Rail Sniper)',       price: 750, dmg: 95, rate: 0.78,  speed: 1260, pellets: 1, spread: 0.004, mag: 5,  reload: 2.0,  len: 36, w: 4.5, color: '#0f172a', accent: '#e879f9' }
+    };
+
+    const BOT_PROFILES = {
+      easy:   { label: 'سهل',   short: 'EASY', speed: 92,  fireCd: 1.20, spread: 0.22, range: 390, dmgMult: 0.65, botsAlpha: 1, botsBravo: 2, reward: 150 },
+      medium: { label: 'متوسط', short: 'MED',  speed: 132, fireCd: 0.78, spread: 0.11, range: 480, dmgMult: 0.90, botsAlpha: 1, botsBravo: 3, reward: 200 },
+      hard:   { label: 'هارد',  short: 'HARD', speed: 170, fireCd: 0.44, spread: 0.04, range: 560, dmgMult: 1.20, botsAlpha: 1, botsBravo: 4, reward: 300 }
+    };
+    let botDiff = 'medium';
+
+    let myMoney = 250, ownedWeapons = ['pistol'], currentWeapon = 'pistol';
+    let ammoByWeapon = { pistol: 12, smg: 30, shotgun: 6, rifle: 25, ar40: 40, sniper: 5 };
+    let reloading = false, reloadTimer = 0, reloadDuration = 1.05;
+    let shakePower = 0, hitmarkerTimer = 0, muzzleFlashTimer = 0, damageFlashTimer = 0, matchEnded = false;
+
+    // ---------- Daily Quests ----------
+    const todayKey = new Date().toISOString().slice(0, 10);
+    document.getElementById('daily-date').textContent = todayKey;
+    const DAILY_KEY = 'blackzone_cyber_daily_' + todayKey;
+    let dailyState = loadDaily();
+    function loadDaily() {
+      try { const s = JSON.parse(localStorage.getItem(DAILY_KEY)); if (s && s.quests) return s; } catch {}
+      return { quests: [
+        { id: 'kills', title: 'اصطياد 5 أعداء', target: 5, progress: 0, reward: 300, claimed: false },
+        { id: 'shots', title: 'إطلاق 40 طلقة في المعركة', target: 40, progress: 0, reward: 150, claimed: false },
+        { id: 'stealth', title: 'الاختباء داخل منطقة التمويه 10 ثواني', target: 10, progress: 0, reward: 200, claimed: false }
+      ]};
+    }
+    function saveDaily() { localStorage.setItem(DAILY_KEY, JSON.stringify(dailyState)); }
+    function addQuestProgress(id, amt) {
+      const q = dailyState.quests.find(x => x.id === id);
+      if (!q || q.progress >= q.target) return;
+      q.progress = Math.min(q.target, q.progress + amt); saveDaily();
+    }
+    function pushFeed(text) {
+      const box = document.getElementById('feed-box');
+      const el = document.createElement('div'); el.className = 'feed-item'; el.textContent = text;
+      box.prepend(el); if (box.children.length > 4) box.lastChild.remove();
+      setTimeout(() => el.remove(), 3800);
+    }
+    function openDailyModal() {
+      const list = document.getElementById('daily-list'); list.innerHTML = '';
+      dailyState.quests.forEach(q => {
+        const done = q.progress >= q.target, row = document.createElement('div'); row.className = 'quest-item';
+        row.innerHTML = `<div><div style="font-weight:800;font-size:13px;">${q.title}</div><div class="mono" style="font-size:11px;color:#94a3b8;">${Math.floor(q.progress)}/${q.target} • $${q.reward}</div></div><button style="font-size:11px;background:${q.claimed?'#1f2937':done?'#10b981':'#334155'};color:${done&&!q.claimed?'#052e16':'#fff'};">${q.claimed?'تم':done?'استلام':'جاري'}</button>`;
+        row.querySelector('button').addEventListener('click', () => {
+          if (done && !q.claimed) { q.claimed = true; myMoney += q.reward; saveDaily(); playPickupSound(); openDailyModal(); }
+        });
+        list.appendChild(row);
+      });
+      document.getElementById('daily-modal').style.display = 'flex';
+    }
+    document.getElementById('open-daily-btn').addEventListener('click', openDailyModal);
+    document.getElementById('lobby-daily-btn').addEventListener('click', openDailyModal);
+    document.getElementById('close-daily-btn').addEventListener('click', () => { document.getElementById('daily-modal').style.display = 'none'; });
+
+    // ---------- Forest Bridge Outpost Map (Cached Ground Layer) ----------
+    const WORLD_W = 2600, WORLD_H = 1750, RIVER_X = 1140, RIVER_W = 320;
+    const bridge = { x: RIVER_X - 30, y: 740, w: RIVER_W + 60, h: 250 };
+    function riverCurveX(y) { return RIVER_X + Math.sin(y * 0.0042) * 85; }
+    function isOnBridge(x, y) { const cx = riverCurveX(y); return x >= cx - 35 && x <= cx + RIVER_W + 35 && y >= bridge.y && y <= bridge.y + bridge.h; }
+    const SHOP_ZONES = [{ x: 760, y: 790, w: 150, h: 150 }, { x: 1690, y: 790, w: 150, h: 150 }];
+    const HIDE_ZONES = [
+      { x: 844, y: 614, w: 152, h: 152 }, { x: 1598, y: 948, w: 164, h: 164 },
+      { x: 568, y: 968, w: 144, h: 144 }, { x: 1882, y: 662, w: 156, h: 156 }
+    ];
+    const ROCKS = [
+      { x: 640, y: 520, r: 34, c: '#5c6668' }, { x: 890, y: 1180, r: 38, c: '#4e585a' },
+      { x: 1760, y: 560, r: 36, c: '#656e70' }, { x: 2040, y: 1240, r: 42, c: '#545d60' },
+      { x: 420, y: 1360, r: 30, c: '#5c6668' }, { x: 2290, y: 780, r: 33, c: '#4b5557' }
+    ];
+    const OBSTACLES = ROCKS.map(rk => ({ x: rk.x - rk.r * 0.85, y: rk.y - rk.r * 0.85, w: rk.r * 1.7, h: rk.r * 1.7 }));
+    const TREE_PALETTES = [
+      ['#163321', '#224d31', '#316b42', '#478b56'],
+      ['#1d3b24', '#2d5932', '#45783d', '#66994b'],
+      ['#2b3a22', '#46572b', '#6b7532', '#94933b'],
+      ['#152e2a', '#1f4740', '#2d665a', '#448a78']
+    ];
+    const TREES = [];
+    (function generateForest() {
+      let seed = 42;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < 155; i++) {
+        const x = 90 + rand() * (WORLD_W - 180), y = 90 + rand() * (WORLD_H - 180);
+        if (isOnBridge(x, y + 60) || isOnBridge(x, y - 60)) continue;
+        const cx = riverCurveX(y);
+        if (x > cx - 68 && x < cx + RIVER_W + 68) continue;
+        if (Math.hypot(x - 1020, y - 865) < 160) continue;
+        if (ROCKS.some(rk => Math.hypot(x - rk.x, y - rk.y) < rk.r + 58)) continue;
+        if (TREES.some(t => Math.hypot(x - t.x, y - t.y) < 62)) continue;
+        TREES.push({ x, y, r: 34 + rand() * 28, trunkR: 8 + rand() * 4, palette: TREE_PALETTES[Math.floor(rand() * TREE_PALETTES.length)], phase: rand() * Math.PI * 2, swayAmp: 2.0 + rand() * 2.2 });
+      }
+    })();
+
+    const staticGroundCanvas = document.createElement('canvas');
+    staticGroundCanvas.width = WORLD_W; staticGroundCanvas.height = WORLD_H;
+    let groundBaked = false;
+    function bakeStaticGround() {
+      if (groundBaked) return;
+      const g = staticGroundCanvas.getContext('2d');
+      const base = g.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+      base.addColorStop(0, '#2c3d29'); base.addColorStop(0.5, '#364b31'); base.addColorStop(1, '#233322');
+      g.fillStyle = base; g.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      for (let i = 0; i < 900; i++) {
+        const x = Math.random() * WORLD_W, y = Math.random() * WORLD_H, r = 28 + Math.random() * 80;
+        const rg = g.createRadialGradient(x, y, 2, x, y, r);
+        rg.addColorStop(0, Math.random() < 0.5 ? 'rgba(84,118,66,0.20)' : 'rgba(22,34,21,0.20)');
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+
+      g.save(); g.strokeStyle = 'rgba(124,102,74,0.72)'; g.lineWidth = 135; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(0, 865); g.quadraticCurveTo(640, 835, RIVER_X + RIVER_W / 2, 865); g.quadraticCurveTo(1980, 895, WORLD_W, 865); g.stroke(); g.restore();
+
+      g.save(); g.strokeStyle = 'rgba(156,134,98,0.55)'; g.lineWidth = RIVER_W + 56; g.beginPath();
+      for (let y = 0; y <= WORLD_H; y += 24) { const cx = riverCurveX(y) + RIVER_W / 2; if (y === 0) g.moveTo(cx, y); else g.lineTo(cx, y); }
+      g.stroke(); g.restore();
+
+      g.save(); g.beginPath();
+      for (let y = 0; y <= WORLD_H; y += 24) { const cx = riverCurveX(y); if (y === 0) g.moveTo(cx, y); else g.lineTo(cx, y); }
+      for (let y = WORLD_H; y >= 0; y -= 24) { const cx = riverCurveX(y) + RIVER_W; g.lineTo(cx, y); }
+      g.closePath();
+      const wg = g.createLinearGradient(RIVER_X - 60, 0, RIVER_X + RIVER_W + 90, 0);
+      wg.addColorStop(0, '#0f3a47'); wg.addColorStop(0.5, '#175a6b'); wg.addColorStop(1, '#0c2f3a');
+      g.fillStyle = wg; g.fill(); g.restore();
+
+      const bx = riverCurveX(bridge.y + bridge.h / 2) - 35, bw = RIVER_W + 70;
+      g.fillStyle = 'rgba(0,0,0,0.44)'; g.fillRect(bx + 10, bridge.y + 12, bw, bridge.h);
+      const bg = g.createLinearGradient(bx, bridge.y, bx + bw, bridge.y);
+      bg.addColorStop(0, '#5c3d24'); bg.addColorStop(0.5, '#7c5332'); bg.addColorStop(1, '#543720');
+      g.fillStyle = bg; g.fillRect(bx, bridge.y, bw, bridge.h);
+      g.strokeStyle = 'rgba(26,15,7,0.52)'; g.lineWidth = 2;
+      for (let x = bx; x < bx + bw; x += 18) { g.beginPath(); g.moveTo(x, bridge.y); g.lineTo(x, bridge.y + bridge.h); g.stroke(); }
+      g.fillStyle = '#3b2514'; g.fillRect(bx, bridge.y - 6, bw, 14); g.fillRect(bx, bridge.y + bridge.h - 8, bw, 14);
+
+      for (const z of HIDE_ZONES) {
+        const cx = z.x + z.w / 2, cy = z.y + z.h / 2, r = z.w * 0.48;
+        g.save(); g.globalAlpha = 0.88;
+        for (const l of [{ dx: 0, dy: 0, r, c: '#1f4222' }, { dx: -18, dy: -12, r: r * 0.64, c: '#2e612d' }, { dx: 20, dy: -8, r: r * 0.6, c: '#3f7836' }, { dx: 6, dy: 18, r: r * 0.56, c: '#275227' }]) {
+          g.fillStyle = l.c; g.beginPath(); g.arc(cx + l.dx, cy + l.dy, l.r, 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+      }
+      for (const z of SHOP_ZONES) {
+        g.fillStyle = 'rgba(245,158,11,0.14)'; g.fillRect(z.x, z.y, z.w, z.h);
+        g.strokeStyle = '#f59e0b'; g.lineWidth = 2.5; g.strokeRect(z.x, z.y, z.w, z.h);
+        g.fillStyle = '#fde68a'; g.font = 'bold 13px JetBrains Mono'; g.textAlign = 'center';
+        g.fillText('ARMORY $', z.x + z.w / 2, z.y + z.h / 2 + 4);
+      }
+      for (const rk of ROCKS) {
+        g.fillStyle = 'rgba(0,0,0,0.34)'; g.beginPath(); g.arc(rk.x + 7, rk.y + 8, rk.r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = rk.c; g.beginPath(); g.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 2; g.stroke();
+      }
+      for (const t of TREES) {
+        g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.arc(t.x + 14, t.y + 16, t.r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#3b281c'; g.beginPath(); g.arc(t.x, t.y, t.trunkR, 0, Math.PI * 2); g.fill();
+      }
+      groundBaked = true;
+    }
+
+    let pickups = [
+      { id: 1, x: 760, y: 865, type: 'heal', active: true, respawn: 0 },
+      { id: 2, x: 1840, y: 865, type: 'heal', active: true, respawn: 0 },
+      { id: 3, x: 1300, y: 660, type: 'ammo', active: true, respawn: 0 },
+      { id: 4, x: 1300, y: 1080, type: 'ammo', active: true, respawn: 0 }
+    ];
+
+    const MAX_PARTICLES = 140, MAX_BULLETS = 140;
+    let particles = [], mapAnimTime = 0;
+    function spawnParticles(x, y, color, count = 6, speed = 160) {
+      for (let i = 0; i < count; i++) {
+        if (particles.length >= MAX_PARTICLES) particles.shift();
+        const a = Math.random() * Math.PI * 2, s = (0.35 + Math.random() * 0.65) * speed;
+        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.22 + Math.random() * 0.14, maxLife: 0.36, color, r: 2 + Math.random() * 2 });
+      }
+    }
+
+    function drawForestBridgeMap(g, isMinimap = false) {
+      bakeStaticGround();
+      g.drawImage(staticGroundCanvas, 0, 0);
+      if (!isMinimap) {
+        mapAnimTime += 0.008;
+        g.strokeStyle = 'rgba(186,230,253,0.22)'; g.lineWidth = 2; g.beginPath();
+        for (let y = 40; y < WORLD_H; y += 84) {
+          const cx = riverCurveX(y) + 45 + Math.sin(mapAnimTime * 2 + y * 0.03) * 24;
+          g.moveTo(cx, y); g.lineTo(cx + RIVER_W - 95, y + 6);
+        }
+        g.stroke();
+      }
+      for (const p of pickups) {
+        if (!p.active) continue;
+        g.save(); g.translate(p.x, p.y);
+        g.fillStyle = p.type === 'heal' ? 'rgba(16,185,129,0.3)' : 'rgba(245,158,11,0.3)';
+        g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = p.type === 'heal' ? '#34d399' : '#fbbf24'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#fff'; g.font = 'bold 12px JetBrains Mono'; g.textAlign = 'center';
+        g.fillText(p.type === 'heal' ? '+' : '⚡', 0, 4); g.restore();
+      }
+    }
+
+    function drawForestCanopy(g, camX, camY, viewW, viewH) {
+      const pad = 95, minX = camX - viewW * 0.65 - pad, maxX = camX + viewW * 0.65 + pad, minY = camY - viewH * 0.65 - pad, maxY = camY + viewH * 0.65 + pad;
+      for (const t of TREES) {
+        if (t.x < minX || t.x > maxX || t.y < minY || t.y > maxY) continue;
+        const cx = t.x + Math.sin(mapAnimTime * 1.4 + t.phase) * t.swayAmp;
+        const cy = t.y + Math.cos(mapAnimTime * 1.1 + t.phase) * (t.swayAmp * 0.5);
+        g.fillStyle = t.palette[0]; g.beginPath(); g.arc(cx, cy, t.r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = t.palette[2]; g.beginPath(); g.arc(cx + t.r * 0.25, cy - t.r * 0.14, t.r * 0.62, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // ---------- Layout Storage ----------
+    const DEFAULT_LAYOUT = {
+      joy: { left: 22, bottom: 24 }, fire: { right: 22, bottom: 34 }, reload: { right: 108, bottom: 34 },
+      scope: { right: 112, bottom: 106 }, jump: { right: 22, bottom: 126 }, crouch: { right: 184, bottom: 26 }, prone: { right: 256, bottom: 26 }
+    };
+    const LAYOUT_KEY = 'blackzone_hud_layout_v3';
+    let hudLayout = loadLayout();
+    function loadLayout() {
+      try { const s = JSON.parse(localStorage.getItem(LAYOUT_KEY)); return s ? { ...DEFAULT_LAYOUT, ...s } : structuredClone(DEFAULT_LAYOUT); }
+      catch { return structuredClone(DEFAULT_LAYOUT); }
+    }
+    function applyLayout() {
+      document.querySelectorAll('.ctrl-btn').forEach(el => {
+        const p = hudLayout[el.dataset.key] || DEFAULT_LAYOUT[el.dataset.key];
+        el.style.left = p.left !== undefined ? p.left + 'px' : 'auto'; el.style.right = p.right !== undefined ? p.right + 'px' : 'auto';
+        el.style.top = p.top !== undefined ? p.top + 'px' : 'auto'; el.style.bottom = p.bottom !== undefined ? p.bottom + 'px' : 'auto';
+      });
+    }
+    applyLayout();
+
+    let editMode = false;
+    const gameWrap = document.getElementById('game-wrap');
+    document.getElementById('toggle-edit-btn').addEventListener('click', () => { editMode = !editMode; gameWrap.classList.toggle('edit-mode', editMode); });
+    document.getElementById('save-layout-btn').addEventListener('click', () => { localStorage.setItem(LAYOUT_KEY, JSON.stringify(hudLayout)); editMode = false; gameWrap.classList.remove('edit-mode'); });
+    document.getElementById('reset-layout-btn').addEventListener('click', () => { hudLayout = structuredClone(DEFAULT_LAYOUT); localStorage.removeItem(LAYOUT_KEY); applyLayout(); });
+    document.querySelectorAll('.ctrl-btn').forEach(el => {
+      let dragging = false, sx = 0, sy = 0, ol = 0, ot = 0;
+      el.addEventListener('pointerdown', e => { if (!editMode) return; e.preventDefault(); e.stopPropagation(); dragging = true; el.setPointerCapture(e.pointerId); const r = el.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ol = r.left; ot = r.top; });
+      el.addEventListener('pointermove', e => {
+        if (!dragging || !editMode) return;
+        const nx = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, ol + (e.clientX - sx)));
+        const ny = Math.max(48, Math.min(window.innerHeight - el.offsetHeight - 4, ot + (e.clientY - sy)));
+        el.style.left = nx + 'px'; el.style.top = ny + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+        hudLayout[el.dataset.key] = { left: Math.round(nx), top: Math.round(ny) };
+      });
+      el.addEventListener('pointerup', () => { dragging = false; });
+    });
+
+    // ---------- Shop UI ----------
+    const shopModal = document.getElementById('shop-modal');
+    function openShop() {
+      document.getElementById('shop-money').textContent = myMoney;
+      const box = document.getElementById('shop-items'); box.innerHTML = '';
+      Object.values(WEAPONS).forEach(w => {
+        const owned = ownedWeapons.includes(w.id), equipped = currentWeapon === w.id;
+        const item = document.createElement('div'); item.className = 'weapon-item' + (equipped ? ' equipped' : '');
+        item.innerHTML = `<div><div style="font-weight:800;font-size:13px;">${w.name}</div><div class="mono" style="font-size:11px;color:#94a3b8;">DMG ${w.dmg}${w.pellets>1?'x'+w.pellets:''} • MAG ${w.mag} • RL ${w.reload}s</div></div><button style="font-size:12px;background:${equipped?'#10b981':owned?'#334155':myMoney>=w.price?'#f59e0b':'#1f2937'};color:${equipped||(!owned&&myMoney>=w.price)?'#0b0f14':'#fff'};">${equipped?'مجهز':owned?'تجهيز':'$'+w.price}</button>`;
+        item.querySelector('button').addEventListener('click', () => {
+          if (owned) { currentWeapon = w.id; reloading = false; }
+          else if (myMoney >= w.price) { myMoney -= w.price; ownedWeapons.push(w.id); currentWeapon = w.id; ammoByWeapon[w.id] = w.mag; reloading = false; playPickupSound(); }
+          document.getElementById('money-txt').textContent = myMoney; document.getElementById('weapon-txt').textContent = WEAPONS[currentWeapon].id.toUpperCase();
+          openShop();
+        });
+        box.appendChild(item);
+      });
+      const healItem = document.createElement('div'); healItem.className = 'weapon-item';
+      healItem.innerHTML = `<div><div style="font-weight:800;font-size:13px;">حقيبة إسعاف (+50 HP)</div><div class="mono" style="font-size:11px;color:#4ade80;">علاج فوري</div></div><button style="font-size:12px;background:#10b981;color:#052e16;">$100</button>`;
+      healItem.querySelector('button').addEventListener('click', () => {
+        const me = actors[myId];
+        if (me && myMoney >= 100 && me.hp < 100) { myMoney -= 100; me.hp = Math.min(100, me.hp + 50); document.getElementById('money-txt').textContent = myMoney; playPickupSound(); openShop(); }
+      });
+      box.appendChild(healItem); shopModal.style.display = 'flex';
+    }
+    document.getElementById('open-shop-btn').addEventListener('click', openShop);
+    document.getElementById('shop-prompt').addEventListener('click', openShop);
+    document.getElementById('close-shop-btn').addEventListener('click', () => { shopModal.style.display = 'none'; });
+
+    function startReload() {
+      const w = WEAPONS[currentWeapon];
+      if (reloading || ammoByWeapon[currentWeapon] >= w.mag) return;
+      reloading = true; reloadTimer = 0; reloadDuration = w.reload;
+      document.getElementById('reload-wrap').style.display = 'block'; playReloadSound(); pushFeed('🔄 جاري تعمير السلاح...');
+    }
+
+    // ---------- Modes & Difficulty ----------
+    let gameMode = 'solo';
+    const modeBtns = { solo: document.getElementById('mode-solo-btn'), squad: document.getElementById('mode-squad-btn'), '1v1': document.getElementById('mode-1v1-btn'), training: document.getElementById('mode-train-btn') };
+    function setGameMode(m) {
+      gameMode = m;
+      Object.entries(modeBtns).forEach(([k, b]) => b.classList.toggle('active-mode', k === m));
+      document.getElementById('bot-diff-box').style.display = m === 'solo' ? 'flex' : 'none';
+      document.getElementById('mode-1v1-panel').style.display = m === '1v1' ? 'flex' : 'none';
+      document.getElementById('mode-squad-panel').style.display = m === 'squad' ? 'grid' : 'none';
+      const cap = m === '1v1' ? '1' : '4';
+      document.getElementById('alpha-cap').textContent = cap; document.getElementById('bravo-cap').textContent = cap;
+      syncApprovalUI();
+    }
+    Object.entries(modeBtns).forEach(([k, b]) => b.addEventListener('click', () => setGameMode(k)));
+
+    const diffBtns = { easy: document.getElementById('diff-easy-btn'), medium: document.getElementById('diff-medium-btn'), hard: document.getElementById('diff-hard-btn') };
+    function setBotDiff(d) {
+      botDiff = d;
+      Object.entries(diffBtns).forEach(([k, b]) => b.classList.toggle('active-diff', k === d));
+      document.getElementById('diff-badge').textContent = BOT_PROFILES[d].short;
+    }
+    Object.entries(diffBtns).forEach(([k, b]) => b.addEventListener('click', () => setBotDiff(k)));
+
+    // ---------- PeerJS + Invites ----------
+    const mySquadCode = 'SQ-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+    const myTeamCode = 'TM-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+    document.getElementById('my-1v1-code').textContent = mySquadCode;
+    document.getElementById('my-team-code').textContent = myTeamCode;
+    document.getElementById('copy-1v1-btn').addEventListener('click', () => { navigator.clipboard?.writeText(mySquadCode); pushFeed('📋 تم نسخ كودك: ' + mySquadCode); });
+    document.getElementById('copy-team-code-btn').addEventListener('click', () => { navigator.clipboard?.writeText(myTeamCode); pushFeed('📋 تم نسخ كود فريقك: ' + myTeamCode); });
+
+    let peer = null, isHost = true, conns = [], hostConn = null, myId = mySquadCode;
+    let myTeam = 'alpha', myReady = false, lobbyPlayers = {}, enemyApprovals = {}, enemyTeamPeerCount = 0, pendingInvite = null;
+
+    function showInviteModal({ title, body, code, onAccept, onDecline }) {
+      pendingInvite = { onAccept, onDecline };
+      document.getElementById('invite-title').textContent = title; document.getElementById('invite-body').textContent = body;
+      const tag = document.getElementById('invite-code-tag');
+      if (code) { tag.textContent = code; tag.style.display = 'inline-block'; } else tag.style.display = 'none';
+      document.getElementById('invite-modal').style.display = 'flex'; playPickupSound();
+    }
+    document.getElementById('invite-accept-btn').addEventListener('click', () => { const fn = pendingInvite?.onAccept; pendingInvite = null; document.getElementById('invite-modal').style.display = 'none'; fn && fn(); });
+    document.getElementById('invite-decline-btn').addEventListener('click', () => { const fn = pendingInvite?.onDecline; pendingInvite = null; document.getElementById('invite-modal').style.display = 'none'; fn && fn(); });
+
+    function syncApprovalUI() {
+      const players = Object.values(lobbyPlayers), readyCount = players.filter(p => p.ready).length;
+      document.getElementById('duel-ready-info').textContent = `الجاهزون: ${readyCount} / ${Math.max(2, players.length)}`;
+      const totalEnemy = Math.max(enemyTeamPeerCount, players.filter(p => p.team === 'bravo').length);
+      const approvedCount = Object.values(enemyApprovals).filter(Boolean).length;
+      document.getElementById('enemy-approval-pill').textContent = `موافقات العدو: ${approvedCount} / ${totalEnemy}`;
+    }
+    function sendToPeerCode(targetCode, payload) {
+      if (!peer || !targetCode) return;
+      const c = peer.connect(targetCode, { reliable: true });
+      c.on('open', () => c.send(payload)); c.on('data', d => onHostData(c, d)); conns.push(c);
+    }
+    function updateMyLobbyEntry() {
+      const name = (document.getElementById('player-name-input').value || 'Soldier').trim();
+      lobbyPlayers[myId] = { id: myId, name, team: myTeam, ready: myReady };
+      renderRosters(); broadcastLobby();
+    }
+    function renderRosters() {
+      const aEl = document.getElementById('alpha-roster'), bEl = document.getElementById('bravo-roster');
+      aEl.innerHTML = ''; bEl.innerHTML = ''; let ac = 0, bc = 0;
+      Object.values(lobbyPlayers).forEach(p => {
+        const chip = document.createElement('div'); chip.className = 'player-chip';
+        chip.innerHTML = `<span>${p.name}</span><span style="color:${p.ready?'#4ade80':'#f59e0b'}">${p.ready?'مستعد':'انتظار'}</span>`;
+        if (p.team === 'alpha') { aEl.appendChild(chip); ac++; } else { bEl.appendChild(chip); bc++; }
+      });
+      document.getElementById('alpha-count').textContent = ac; document.getElementById('bravo-count').textContent = bc; syncApprovalUI();
+    }
+    function broadcastLobby() {
+      if (isHost) conns.forEach(c => c.open && c.send({ type: 'lobby', players: lobbyPlayers, mode: gameMode, diff: botDiff, enemyApprovals, enemyTeamPeerCount }));
+    }
+    function initPeer() {
+      try {
+        peer = new Peer(mySquadCode);
+        peer.on('open', id => { myId = id; document.getElementById('conn-state').textContent = 'ONLINE'; updateMyLobbyEntry(); });
+        peer.on('connection', c => { conns.push(c); c.on('data', d => onHostData(c, d)); c.on('close', () => { delete lobbyPlayers[c.peer]; conns = conns.filter(x => x !== c); renderRosters(); broadcastLobby(); }); });
+        peer.on('error', () => { document.getElementById('conn-state').textContent = 'OFFLINE OK'; });
+      } catch { document.getElementById('conn-state').textContent = 'OFFLINE OK'; }
+      updateMyLobbyEntry();
+    }
+    function onHostData(c, d) {
+      if (!d) return;
+      const myName = (document.getElementById('player-name-input').value || 'Soldier').trim();
+      if (d.type === 'duel_invite') {
+        showInviteModal({ title: '⚔️ تحدي 1 ضد 1', body: `هل توافق على تحدي 1 ضد 1 مع ${d.fromName}؟`, code: d.fromCode,
+          onAccept: () => { setGameMode('1v1'); isHost = false; hostConn = c; myTeam = 'bravo'; lobbyPlayers[d.fromCode] = { id: d.fromCode, name: d.fromName, team: 'alpha', ready: false }; updateMyLobbyEntry(); document.getElementById('duel-status-pill').textContent = 'تم القبول — اضغط مستعد'; c.send({ type: 'duel_response', accepted: true, fromCode: myId, fromName: myName }); },
+          onDecline: () => c.send({ type: 'duel_response', accepted: false, fromCode: myId, fromName: myName })
+        }); return;
+      }
+      if (d.type === 'duel_response') {
+        if (d.accepted) { isHost = true; lobbyPlayers[d.fromCode] = { id: d.fromCode, name: d.fromName, team: 'bravo', ready: false }; document.getElementById('duel-status-pill').textContent = 'قبل التحدي — اضغط مستعد'; renderRosters(); broadcastLobby(); pushFeed(`⚔️ ${d.fromName} وافق`); }
+        else { document.getElementById('duel-status-pill').textContent = 'تم الرفض'; pushFeed(`❌ ${d.fromName} رفض`); } return;
+      }
+      if (d.type === 'team_invite') {
+        showInviteModal({ title: '🤝 دعوة فريق', body: `هل تريد تكوين فريق مع ${d.fromName}؟`, code: d.teamCode,
+          onAccept: () => { setGameMode('squad'); isHost = false; hostConn = c; myTeam = 'alpha'; lobbyPlayers[d.fromCode] = { id: d.fromCode, name: d.fromName, team: 'alpha', ready: false }; updateMyLobbyEntry(); c.send({ type: 'team_response', accepted: true, fromCode: myId, fromName: myName }); },
+          onDecline: () => c.send({ type: 'team_response', accepted: false, fromCode: myId, fromName: myName })
+        }); return;
+      }
+      if (d.type === 'team_response') {
+        if (d.accepted) { lobbyPlayers[d.fromCode] = { id: d.fromCode, name: d.fromName, team: 'alpha', ready: false }; renderRosters(); broadcastLobby(); pushFeed(`🤝 ${d.fromName} انضم`); }
+        else pushFeed(`❌ ${d.fromName} رفض`); return;
+      }
+      if (d.type === 'enemy_challenge') {
+        showInviteModal({ title: '🔥 تحدي فريق', body: `الفريق (${d.fromTeamCode}) يتحدى فريقك!`, code: d.fromTeamCode,
+          onAccept: () => { setGameMode('squad'); myTeam = 'bravo'; updateMyLobbyEntry(); c.send({ type: 'enemy_challenge_response', accepted: true, fromCode: myId, fromName: myName }); },
+          onDecline: () => c.send({ type: 'enemy_challenge_response', accepted: false, fromCode: myId, fromName: myName })
+        }); return;
+      }
+      if (d.type === 'enemy_challenge_response') {
+        enemyApprovals[d.fromCode] = !!d.accepted;
+        if (d.accepted) lobbyPlayers[d.fromCode] = { id: d.fromCode, name: d.fromName, team: 'bravo', ready: false };
+        renderRosters(); broadcastLobby(); return;
+      }
+      if (d.type === 'ready_state' && lobbyPlayers[c.peer]) { lobbyPlayers[c.peer].ready = d.ready; renderRosters(); broadcastLobby(); }
+      if (d.type === 'lobby') { lobbyPlayers = d.players; if (d.mode) setGameMode(d.mode); if (d.diff) setBotDiff(d.diff); if (d.enemyApprovals) enemyApprovals = d.enemyApprovals; if (typeof d.enemyTeamPeerCount === 'number') enemyTeamPeerCount = d.enemyTeamPeerCount; renderRosters(); }
+      if (d.type === 'start') launchGame(false);
+      if (d.type === 'world' && !isHost) { scoreA = d.scoreA; scoreB = d.scoreB; bullets = d.bullets; Object.entries(d.actors).forEach(([id, st]) => { if (id === myId && actors[myId]) { if (st.hp < actors[myId].hp) damageFlashTimer = 0.25; actors[myId].hp = st.hp; } else actors[id] = st; }); }
+      if (d.type === 'input' && actors[c.peer]) { const a = actors[c.peer]; a.x = d.x; a.y = d.y; a.ang = d.ang; a.stance = d.stance; a.z = d.z; if (d.fire) spawnBullet(a, d.weapon || 'pistol'); }
+    }
+
+    document.getElementById('send-1v1-btn').addEventListener('click', () => { const t = document.getElementById('duel-target-input').value.trim().toUpperCase(); if (!t) return; sendToPeerCode(t, { type: 'duel_invite', fromCode: myId, fromName: document.getElementById('player-name-input').value || 'Soldier' }); document.getElementById('duel-status-pill').textContent = 'تم الإرسال...'; });
+    document.getElementById('invite-teammate-btn').addEventListener('click', () => { const t = document.getElementById('teammate-code-input').value.trim().toUpperCase(); if (!t) return; sendToPeerCode(t, { type: 'team_invite', fromCode: myId, fromName: document.getElementById('player-name-input').value || 'Soldier', teamCode: myTeamCode }); pushFeed('📨 تم إرسال دعوة الفريق'); });
+    document.getElementById('challenge-enemy-btn').addEventListener('click', () => { const t = document.getElementById('enemy-team-code-input').value.trim().toUpperCase(); if (!t) return; enemyApprovals = {}; enemyTeamPeerCount = Math.max(1, Object.values(lobbyPlayers).filter(p => p.team === 'bravo').length || 1); sendToPeerCode(t, { type: 'enemy_challenge', fromCode: myId, fromName: document.getElementById('player-name-input').value || 'Soldier', fromTeamCode: myTeamCode }); syncApprovalUI(); pushFeed('🔥 تم إرسال التحدي'); });
+    function toggleMyReady() { myReady = !myReady; updateMyLobbyEntry(); if (!isHost && hostConn && hostConn.open) hostConn.send({ type: 'ready_state', ready: myReady }); }
+    document.getElementById('duel-ready-btn').addEventListener('click', toggleMyReady);
+    document.getElementById('ready-btn').addEventListener('click', toggleMyReady);
+    document.getElementById('quick-solo-btn').addEventListener('click', () => { setGameMode('solo'); launchGame(true); });
+    document.getElementById('start-match-btn').addEventListener('click', () => {
+      if (gameMode === 'training') { launchGame(false); return; }
+      if (gameMode === 'solo') { launchGame(true); return; }
+      const players = Object.values(lobbyPlayers);
+      if (gameMode === '1v1' && players.length >= 2 && !players.every(p => p.ready)) { pushFeed('⚠️ يجب أن يضغط الطرفان مستعد'); return; }
+      if (isHost) { conns.forEach(c => c.open && c.send({ type: 'start' })); launchGame(conns.length === 0); }
+    });
+    document.getElementById('exit-game-btn').addEventListener('click', () => { running = false; document.getElementById('match-end-modal').style.display = 'none'; gameWrap.style.display = 'none'; document.getElementById('lobby').style.display = 'flex'; });
+
+    // ---------- Game Engine ----------
+    const canvas = document.getElementById('game-canvas'), ctx = canvas.getContext('2d');
+    const mmCanvas = document.getElementById('minimap-canvas'), mmCtx = mmCanvas.getContext('2d');
+    let running = false, demoBots = false, actors = {}, bullets = [], targets = [], scoreA = 0, scoreB = 0;
+    let keys = {}, joyVec = { x: 0, y: 0 }, fireHeld = false, scopeOn = false, fireCd = 0;
+    let lastT = performance.now(), frames = 0, fpsTimer = 0, netTimer = 0, lastMinimapDraw = 0;
+
+    function resize() {
+      const dpr = highQualityDpr ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize); resize();
+
+    function spawnActor(id, name, team, isBot = false) {
+      const ax = team === 'alpha' ? 680 + Math.random() * 140 : 1780 + Math.random() * 140;
+      const ay = 790 + Math.random() * 150;
+      actors[id] = { id, name, team, x: ax, y: ay, ang: team === 'alpha' ? 0 : Math.PI, hp: 100, stance: 'stand', z: 0, vz: 0, isBot, cd: 0, walk: 0, flash: 0, weaponId: 'pistol' };
+    }
+    function initTrainingTargets() {
+      targets = [
+        { x: 560, y: 340, r: 24, vx: 0, vy: 0, hp: 100, maxHp: 100 },
+        { x: 1040, y: 340, r: 24, vx: 0, vy: 0, hp: 100, maxHp: 100 },
+        { x: 640, y: 660, r: 22, vx: 110, vy: 0, hp: 100, maxHp: 100 },
+        { x: 1120, y: 500, r: 22, vx: 0, vy: 95, hp: 100, maxHp: 100 }
+      ];
+    }
+    function launchGame(withBots) {
+      demoBots = withBots; actors = {}; bullets = []; targets = []; particles = [];
+      scoreA = 0; scoreB = 0; matchEnded = false; damageFlashTimer = 0;
+      myMoney = gameMode === 'training' ? 9999 : 250; ownedWeapons = ['pistol']; currentWeapon = 'pistol';
+      ammoByWeapon = { pistol: 12, smg: 30, shotgun: 6, rifle: 25, ar40: 40, sniper: 5 }; reloading = false;
+      document.getElementById('reload-wrap').style.display = 'none';
+      document.getElementById('match-end-modal').style.display = 'none';
+      pickups.forEach(p => { p.active = true; p.respawn = 0; });
+      document.getElementById('lobby').style.display = 'none'; gameWrap.style.display = 'block'; applyLayout(); resize();
+
+      const prof = BOT_PROFILES[botDiff] || BOT_PROFILES.medium;
+      document.getElementById('diff-badge').textContent = prof.short;
+
+      if (gameMode === 'training') { spawnActor(myId, 'Trainee', myTeam, false); initTrainingTargets(); }
+      else {
+        Object.values(lobbyPlayers).forEach(p => spawnActor(p.id, p.name, p.team, false));
+        if (!actors[myId]) spawnActor(myId, 'Me', myTeam, false);
+        if (withBots) {
+          const enemyTeam = myTeam === 'alpha' ? 'bravo' : 'alpha';
+          if (gameMode === '1v1') spawnActor('bot-rival', `BOT-${prof.short}`, enemyTeam, true);
+          else {
+            for (let i = 1; i <= prof.botsAlpha; i++) spawnActor(`bot-a${i}`, `ALLY-${i}`, myTeam, true);
+            for (let i = 1; i <= prof.botsBravo; i++) spawnActor(`bot-b${i}`, `${prof.short}-${i}`, enemyTeam, true);
+          }
+        }
+      }
+      pushFeed(`🔥 فورة من 20 • ${gameMode === 'solo' ? prof.label : gameMode.toUpperCase()}`);
+      running = true; lastT = performance.now(); requestAnimationFrame(loop);
+    }
+
+    document.getElementById('rematch-btn').addEventListener('click', () => launchGame(demoBots));
+    document.getElementById('end-lobby-btn').addEventListener('click', () => { running = false; document.getElementById('match-end-modal').style.display = 'none'; gameWrap.style.display = 'none'; document.getElementById('lobby').style.display = 'flex'; });
+
+    function checkRaceTo20() {
+      if (matchEnded || gameMode === 'training') return;
+      if (scoreA >= WIN_SCORE || scoreB >= WIN_SCORE) {
+        matchEnded = true;
+        const alphaWon = scoreA >= WIN_SCORE;
+        const myWon = (myTeam === 'alpha' && alphaWon) || (myTeam === 'bravo' && !alphaWon);
+        document.getElementById('match-end-title').textContent = myWon ? '🏆 كسبت الفورة!' : '💀 خسر فريقك الفورة';
+        document.getElementById('match-end-title').style.color = myWon ? '#34d399' : '#f43f5e';
+        document.getElementById('match-end-sub').textContent = `Alpha ${scoreA} - ${scoreB} Bravo`;
+        document.getElementById('match-end-modal').style.display = 'flex';
+      }
+    }
+
+    function spawnBullet(a, weaponId = 'pistol') {
+      const w = WEAPONS[weaponId] || WEAPONS.pistol;
+      if (a.id === myId) {
+        if (reloading) return;
+        if (ammoByWeapon[weaponId] <= 0) { startReload(); return; }
+        ammoByWeapon[weaponId]--; addQuestProgress('shots', 1); playShotSound(weaponId);
+        shakePower = Math.min(8, shakePower + (weaponId === 'sniper' ? 5.5 : weaponId === 'shotgun' ? 4.2 : weaponId === 'ar40' ? 2.2 : 1.8));
+        muzzleFlashTimer = 0.055;
+        if (ammoByWeapon[weaponId] === 0) startReload();
+      }
+      const stanceMult = a.stance === 'prone' ? 0.3 : a.stance === 'crouch' ? 0.6 : (scopeOn && a.id === myId ? 0.45 : 1);
+      const botSpread = a.isBot ? (BOT_PROFILES[botDiff]?.spread || 0.12) : w.spread * stanceMult;
+      const dmgMult = a.isBot ? (BOT_PROFILES[botDiff]?.dmgMult || 0.9) : 1.0;
+      const mx = a.x + Math.cos(a.ang) * (w.len + 10), my = a.y + Math.sin(a.ang) * (w.len + 10);
+      spawnParticles(mx, my, w.accent || '#fde047', 3, 120);
+      for (let i = 0; i < w.pellets; i++) {
+        if (bullets.length >= MAX_BULLETS) bullets.shift();
+        const ang = a.ang + (Math.random() - 0.5) * botSpread;
+        bullets.push({ x: mx, y: my, vx: Math.cos(ang) * w.speed, vy: Math.sin(ang) * w.speed, dmg: w.dmg * dmgMult, team: a.team, ownerId: a.id, weaponId, life: 1.35 });
+      }
+    }
+
+    function rectHit(x, y, r) { return OBSTACLES.some(o => x + r > o.x && x - r < o.x + o.w && y + r > o.y && y - r < o.y + o.h); }
+    function isNearCover(a) { return OBSTACLES.some(o => a.x + 28 > o.x && a.x - 28 < o.x + o.w && a.y + 28 > o.y && a.y - 28 < o.y + o.h); }
+    function isHiding(x, y) { return HIDE_ZONES.some(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h); }
+    function insideShop(x, y) { return SHOP_ZONES.some(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h); }
+
+    function drawSoldier(g, a) {
+      const isAlpha = a.team === 'alpha', isHit = a.flash > 0;
+      const suit = isHit ? '#ef4444' : (isAlpha ? '#0ea5e9' : '#e11d48');
+      const gear = isHit ? '#7f1d1d' : (isAlpha ? '#0c4a6e' : '#881337');
+      const stride = Math.sin(a.walk), hidden = isHiding(a.x, a.y), isCover = (a.stance === 'crouch' || a.stance === 'prone') && isNearCover(a);
+      const wSpec = WEAPONS[a.id === myId ? currentWeapon : (a.weaponId || 'rifle')] || WEAPONS.rifle;
+      const jumpLift = a.z * 0.72;
+      g.save(); g.globalAlpha = hidden ? 0.34 : 1.0; g.translate(a.x, a.y - jumpLift);
+      if (isHit) { g.strokeStyle = 'rgba(239, 68, 68, 0.9)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 24, 0, Math.PI * 2); g.stroke(); }
+      if (isCover) { g.strokeStyle = 'rgba(34, 211, 238, 0.85)'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+      const shadowScale = Math.max(0.45, 1 - a.z / 260);
+      g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath();
+      if (a.stance === 'prone') g.ellipse(0, 4 + jumpLift, 28 * shadowScale, 12 * shadowScale, a.ang, 0, Math.PI * 2);
+      else g.ellipse(0, 5 + jumpLift, 16 * shadowScale, 12 * shadowScale, 0, 0, Math.PI * 2);
+      g.fill(); g.rotate(a.ang);
+      if (a.stance === 'prone') {
+        g.fillStyle = '#0f172a'; g.beginPath(); g.roundRect(-34 + stride * 4, -9, 18, 7, 3); g.fill(); g.beginPath(); g.roundRect(-34 - stride * 4, 2, 18, 7, 3); g.fill();
+        g.fillStyle = suit; g.beginPath(); g.roundRect(-18, -10, 26, 20, 6); g.fill(); g.fillStyle = gear; g.fillRect(-13, -7, 16, 14);
+        g.fillStyle = wSpec.color; g.fillRect(10, 2.5, wSpec.len, wSpec.w); g.fillStyle = wSpec.accent; g.fillRect(12, 4, Math.max(4, wSpec.len - 6), 2);
+        g.fillStyle = '#1e293b'; g.beginPath(); g.arc(9, 0, 9.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = isHit ? '#fca5a5' : (isAlpha ? '#38bdf8' : '#fb7185'); g.beginPath(); g.arc(12, 0, 5, -Math.PI/2, Math.PI/2); g.fill();
+      } else {
+        const s = a.stance === 'crouch' ? 0.88 : 1 + Math.min(0.28, a.z * 0.0012); g.scale(s, s);
+        g.fillStyle = '#0f172a'; g.beginPath(); g.roundRect(-11 + stride * 5, -13, 13, 7, 3); g.fill(); g.beginPath(); g.roundRect(-11 - stride * 5, 6, 13, 7, 3); g.fill();
+        g.fillStyle = suit; g.beginPath(); g.roundRect(-11, -16, 22, 32, 8); g.fill();
+        g.fillStyle = gear; g.fillRect(-7, -10, 14, 20);
+        g.fillStyle = wSpec.color; g.fillRect(7, 2.5, wSpec.len, wSpec.w); g.fillStyle = wSpec.accent; g.fillRect(10, 4, Math.max(5, wSpec.len - 7), 2.2);
+        if (wSpec.id === 'ar40') { g.fillStyle = '#10b981'; g.fillRect(13, 8, 9, 4); }
+        if (a.id === myId && muzzleFlashTimer > 0) { g.fillStyle = wSpec.accent; g.beginPath(); g.arc(9 + wSpec.len, 5, 9, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#1e293b'; g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.fill();
+        g.fillStyle = isHit ? '#fca5a5' : (isAlpha ? '#38bdf8' : '#fb7185'); g.beginPath(); g.arc(4, 0, 6, -Math.PI/2, Math.PI/2); g.fill();
+      }
+      g.restore();
+      const hpY = a.y - (a.stance === 'prone' ? 22 : 31) - jumpLift;
+      g.fillStyle = 'rgba(0,0,0,0.65)'; g.fillRect(a.x - 18, hpY, 36, 4.5);
+      g.fillStyle = isHit ? '#ef4444' : (isAlpha ? '#22d3ee' : '#f43f5e'); g.fillRect(a.x - 18, hpY, 36 * Math.max(0, a.hp / 100), 4.5);
+    }
+
+    function drawMinimap(me, now) {
+      if (now - lastMinimapDraw < 120) return;
+      lastMinimapDraw = now;
+      const mw = mmCanvas.width, mh = mmCanvas.height, sx = mw / WORLD_W, sy = mh / WORLD_H;
+      mmCtx.save(); mmCtx.clearRect(0, 0, mw, mh); mmCtx.scale(sx, sy); drawForestBridgeMap(mmCtx, true); mmCtx.restore();
+      Object.values(actors).forEach(a => {
+        mmCtx.fillStyle = a.id === myId ? '#ffffff' : a.team === (me?.team || myTeam) ? '#22d3ee' : '#f43f5e';
+        mmCtx.beginPath(); mmCtx.arc(a.x * sx, a.y * sy, a.id === myId ? 3.8 : 2.8, 0, Math.PI * 2); mmCtx.fill();
+      });
+    }
+
+    function drawScene(me) {
+      const w = window.innerWidth, h = window.innerHeight;
+      ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, w, h);
+      const zoom = scopeOn ? 1.28 : 1.0, camX = me ? me.x : WORLD_W / 2, camY = me ? me.y : WORLD_H / 2;
+      const shX = (Math.random() - 0.5) * shakePower * 2, shY = (Math.random() - 0.5) * shakePower * 2;
+      ctx.save(); ctx.translate(w / 2 + shX, h / 2 + shY); ctx.scale(zoom, zoom); ctx.translate(-camX, -camY);
+      drawForestBridgeMap(ctx, false);
+      for (const t of targets) { ctx.fillStyle = 'rgba(168,85,247,0.28)'; ctx.strokeStyle = '#d8b4fe'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      for (const b of bullets) {
+        const spec = WEAPONS[b.weaponId] || WEAPONS.pistol;
+        ctx.strokeStyle = b.team === 'alpha' ? spec.accent : '#fda4af';
+        ctx.lineWidth = b.weaponId === 'sniper' ? 4 : 3;
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.032, b.y - b.vy * 0.032); ctx.stroke();
+      }
+      for (const pt of particles) { ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      for (const a of Object.values(actors)) drawSoldier(ctx, a);
+      drawForestCanopy(ctx, camX, camY, w / zoom, h / zoom);
+      ctx.restore();
+      if (hitmarkerTimer > 0) {
+        ctx.save(); ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5; const cx = w / 2, cy = h / 2;
+        ctx.beginPath(); ctx.moveTo(cx - 10, cy - 10); ctx.lineTo(cx - 4, cy - 4); ctx.moveTo(cx + 10, cy - 10); ctx.lineTo(cx + 4, cy - 4);
+        ctx.moveTo(cx - 10, cy + 10); ctx.lineTo(cx - 4, cy + 4); ctx.moveTo(cx + 10, cy + 10); ctx.lineTo(cx + 4, cy + 4); ctx.stroke(); ctx.restore();
+      }
+    }
+
+    function loop(now) {
+      if (!running) return;
+      const dt = Math.min((now - lastT) / 1000, 0.04); lastT = now;
+      frames++; fpsTimer += dt;
+      if (fpsTimer >= 0.5) { document.getElementById('fps-txt').textContent = Math.round(frames / fpsTimer) + ' FPS'; frames = 0; fpsTimer = 0; }
+      shakePower = Math.max(0, shakePower - dt * 24); hitmarkerTimer = Math.max(0, hitmarkerTimer - dt); muzzleFlashTimer = Math.max(0, muzzleFlashTimer - dt);
+      damageFlashTimer = Math.max(0, damageFlashTimer - dt);
+      document.getElementById('damage-vignette').style.opacity = Math.min(1, damageFlashTimer * 3.2).toFixed(2);
+
+      if (reloading) {
+        reloadTimer += dt; document.getElementById('reload-fill').style.width = Math.min(100, (reloadTimer / reloadDuration) * 100) + '%';
+        if (reloadTimer >= reloadDuration) { reloading = false; ammoByWeapon[currentWeapon] = WEAPONS[currentWeapon].mag; document.getElementById('reload-wrap').style.display = 'none'; pushFeed('✅ تم تعمير السلاح'); }
+      }
+      for (let i = particles.length - 1; i >= 0; i--) { const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; if (pt.life <= 0) particles.splice(i, 1); }
+      for (const p of pickups) { if (!p.active) { p.respawn -= dt; if (p.respawn <= 0) p.active = true; } }
+
+      const me = actors[myId];
+      if (me && !editMode && !matchEnded) {
+        me.weaponId = currentWeapon;
+        let mx = joyVec.x, my = joyVec.y;
+        if (keys['KeyW'] || keys['ArrowUp']) my -= 1; if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+        const len = Math.hypot(mx, my);
+        if (len > 0) { mx /= len; my /= len; me.walk += dt * (me.stance === 'prone' ? 6 : me.stance === 'crouch' ? 8 : 11); } else me.walk = 0;
+        const spd = me.stance === 'prone' ? 95 : me.stance === 'crouch' ? 155 : 245;
+        const nx = Math.max(30, Math.min(WORLD_W - 30, me.x + mx * spd * dt)), ny = Math.max(30, Math.min(WORLD_H - 30, me.y + my * spd * dt));
+        if (!rectHit(nx, me.y, 15)) me.x = nx; if (!rectHit(me.x, ny, 15)) me.y = ny;
+        if (me.z > 0 || me.vz !== 0) { me.z += me.vz * dt; me.vz -= 690 * dt; if (me.z <= 0) { me.z = 0; me.vz = 0; } }
+        if (len > 0.15 && !mouseAiming) me.ang = Math.atan2(my, mx);
+        const hidden = isHiding(me.x, me.y);
+        if (hidden) addQuestProgress('stealth', dt);
+        document.getElementById('shop-prompt').style.display = insideShop(me.x, me.y) ? 'block' : 'none';
+        for (const p of pickups) {
+          if (p.active && Math.hypot(me.x - p.x, me.y - p.y) < 30) {
+            p.active = false; p.respawn = 12; playPickupSound();
+            if (p.type === 'heal') { me.hp = Math.min(100, me.hp + 45); pushFeed('💚 إسعاف +45 HP'); }
+            else { ammoByWeapon[currentWeapon] = WEAPONS[currentWeapon].mag; reloading = false; document.getElementById('reload-wrap').style.display = 'none'; pushFeed('⚡ ذخيرة كاملة'); }
+          }
+        }
+        fireCd -= dt; const w = WEAPONS[currentWeapon];
+        if (fireHeld && fireCd <= 0 && !reloading && shopModal.style.display !== 'flex') {
+          fireCd = w.rate;
+          if (isHost || demoBots || gameMode === 'training' || gameMode === 'solo') spawnBullet(me, currentWeapon);
+          else if (hostConn && hostConn.open) hostConn.send({ type: 'input', x: me.x, y: me.y, ang: me.ang, stance: me.stance, z: me.z, fire: true, weapon: currentWeapon });
+        }
+        const hpPct = Math.max(0, Math.min(100, me.hp)), fill = document.getElementById('hp-bar-fill');
+        fill.style.width = hpPct + '%';
+        fill.style.background = hpPct > 50 ? 'linear-gradient(90deg,#10b981,#34d399)' : hpPct > 25 ? 'linear-gradient(90deg,#f59e0b,#fbbf24)' : 'linear-gradient(90deg,#ef4444,#f87171)';
+        document.getElementById('hp-txt').textContent = `HP ${Math.round(hpPct)} / 100`;
+        document.getElementById('money-txt').textContent = myMoney;
+        document.getElementById('ammo-txt').textContent = `${ammoByWeapon[currentWeapon]}/${w.mag}`;
+        document.getElementById('weapon-txt').textContent = w.id.toUpperCase();
+        document.getElementById('stance-txt').textContent = hidden ? 'مخفي' : me.z > 2 ? 'قفز' : me.stance === 'prone' ? 'زحف' : me.stance === 'crouch' ? (isNearCover(me) ? 'كفر' : 'توطية') : 'وقوف';
+      }
+
+      if (gameMode === 'training') {
+        for (const t of targets) { t.x += t.vx * dt; t.y += t.vy * dt; if (t.x < 420 || t.x > 1250) t.vx *= -1; if (t.y < 160 || t.y > 840) t.vy *= -1; }
+      }
+      if ((isHost || demoBots || gameMode === 'training' || gameMode === 'solo') && !matchEnded) {
+        const prof = BOT_PROFILES[botDiff] || BOT_PROFILES.medium;
+        Object.values(actors).forEach(a => {
+          if (a.flash > 0) a.flash -= dt; if (!a.isBot) return;
+          const enemies = Object.values(actors).filter(e => e.team !== a.team && e.hp > 0); if (!enemies.length) return;
+          enemies.sort((u, v) => Math.hypot(u.x - a.x, u.y - a.y) - Math.hypot(v.x - a.x, v.y - a.y));
+          const target = enemies[0], dist = Math.hypot(target.x - a.x, target.y - a.y);
+          if (isHiding(target.x, target.y) && dist > 165) return;
+          const ang = Math.atan2(target.y - a.y, target.x - a.x); a.ang = ang;
+          if (dist > 210) {
+            const bx = a.x + Math.cos(ang) * prof.speed * dt, by = a.y + Math.sin(ang) * prof.speed * dt;
+            if (!rectHit(bx, a.y, 14)) a.x = bx; if (!rectHit(a.x, by, 14)) a.y = by; a.walk += dt * 7;
+          }
+          a.cd -= dt; if (dist < prof.range && a.cd <= 0) { a.cd = prof.fireCd; spawnBullet(a, botDiff === 'hard' ? 'rifle' : 'pistol'); }
+        });
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+          if (b.life <= 0 || b.x < 0 || b.x > WORLD_W || b.y < 0 || b.y > WORLD_H || rectHit(b.x, b.y, 3)) { spawnParticles(b.x, b.y, '#38bdf8', 4, 120); bullets.splice(i, 1); continue; }
+          let hitTarget = false;
+          for (const t of targets) {
+            if (Math.hypot(t.x - b.x, t.y - b.y) < t.r + 4) {
+              t.hp -= b.dmg; spawnParticles(b.x, b.y, '#d8b4fe', 5, 140);
+              if (b.ownerId === myId) { hitmarkerTimer = 0.14; playHitSound(); }
+              scoreA += 1; if (t.hp <= 0) { t.hp = t.maxHp; scoreA += 2; playKillSound(); }
+              bullets.splice(i, 1); hitTarget = true; break;
+            }
+          }
+          if (hitTarget) continue;
+          for (const a of Object.values(actors)) {
+            if (a.team === b.team || a.hp <= 0) continue;
+            const hitR = a.stance === 'prone' ? 12 : a.stance === 'crouch' ? 14 : 18;
+            if (Math.hypot(a.x - b.x, a.y - b.y) < hitR) {
+              const coverMult = ((a.stance === 'crouch' || a.stance === 'prone') && isNearCover(a)) ? 0.35 : 1.0;
+              const hideMult = isHiding(a.x, a.y) ? 0.65 : 1.0;
+              a.hp -= b.dmg * coverMult * hideMult; a.flash = 0.14;
+              if (a.id === myId) damageFlashTimer = 0.26;
+              spawnParticles(b.x, b.y, '#ef4444', 6, 160);
+              if (b.ownerId === myId) { hitmarkerTimer = 0.14; playHitSound(); }
+              bullets.splice(i, 1);
+              if (a.hp <= 0) {
+                if (b.team === 'alpha') scoreA++; else scoreB++;
+                if (b.ownerId === myId) { playKillSound(); shakePower = Math.min(10, shakePower + 6); myMoney += prof.reward; addQuestProgress('kills', 1); pushFeed(`💀 قضيت على ${a.name} (+$${prof.reward})`); }
+                a.hp = 100; a.x = a.team === 'alpha' ? 680 + Math.random() * 140 : 1780 + Math.random() * 140; a.y = 790 + Math.random() * 150;
+                checkRaceTo20();
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      netTimer += dt;
+      if (netTimer > 0.08 && gameMode !== 'training' && gameMode !== 'solo') {
+        netTimer = 0;
+        if (isHost && conns.length) conns.forEach(c => c.open && c.send({ type: 'world', actors, bullets, scoreA, scoreB }));
+        else if (!isHost && hostConn && hostConn.open && me) hostConn.send({ type: 'input', x: me.x, y: me.y, ang: me.ang, stance: me.stance, z: me.z, fire: false });
+      }
+      document.getElementById('score-alpha').textContent = scoreA; document.getElementById('score-bravo').textContent = scoreB;
+      drawScene(me); drawMinimap(me, now); requestAnimationFrame(loop);
+    }
+
+    // ---------- Input ----------
+    let mouseAiming = false;
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true; const me = actors[myId]; if (!me) return;
+      if (e.code === 'Space' && me.z === 0) me.vz = 330;
+      if (e.code === 'KeyC') me.stance = me.stance === 'crouch' ? 'stand' : 'crouch';
+      if (e.code === 'KeyZ') me.stance = me.stance === 'prone' ? 'stand' : 'prone';
+      if (e.code === 'KeyR') startReload(); if (e.code === 'KeyB') openShop(); if (e.code === 'ShiftLeft') toggleScope();
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    canvas.addEventListener('mousemove', e => { mouseAiming = true; const me = actors[myId]; if (me) me.ang = Math.atan2(e.clientY - window.innerHeight / 2, e.clientX - window.innerWidth / 2); });
+    canvas.addEventListener('mousedown', () => { if (!editMode && shopModal.style.display !== 'flex') fireHeld = true; });
+    window.addEventListener('mouseup', () => { fireHeld = false; });
+
+    const joyBase = document.getElementById('btn-joy'), joyKnob = document.getElementById('joy-knob');
+    let joyId = null;
+    joyBase.addEventListener('pointerdown', e => { if (editMode) return; joyId = e.pointerId; joyBase.setPointerCapture(e.pointerId); });
+    joyBase.addEventListener('pointermove', e => {
+      if (e.pointerId !== joyId || editMode) return;
+      const r = joyBase.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), max = 36;
+      if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
+      joyVec = { x: dx / max, y: dy / max }; joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    });
+    function endJoy() { joyId = null; joyVec = { x: 0, y: 0 }; joyKnob.style.transform = 'translate(0,0)'; }
+    joyBase.addEventListener('pointerup', endJoy); joyBase.addEventListener('pointercancel', endJoy);
+
+    function toggleScope() { scopeOn = !scopeOn; document.getElementById('scope-vignette').style.display = scopeOn ? 'block' : 'none'; document.getElementById('btn-scope').classList.toggle('active', scopeOn); }
+    const bindBtn = (id, downFn, upFn) => {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', e => { if (editMode) return; e.preventDefault(); downFn && downFn(); });
+      if (upFn) { el.addEventListener('pointerup', upFn); el.addEventListener('pointercancel', upFn); }
+    };
+    bindBtn('btn-fire', () => { fireHeld = true; }, () => { fireHeld = false; });
+    bindBtn('btn-reload', startReload); bindBtn('btn-scope', toggleScope);
+    bindBtn('btn-jump', () => { const me = actors[myId]; if (me && me.z === 0) me.vz = 330; });
+    bindBtn('btn-crouch', () => { const me = actors[myId]; if (me) me.stance = me.stance === 'crouch' ? 'stand' : 'crouch'; });
+    bindBtn('btn-prone', () => { const me = actors[myId]; if (me) me.stance = me.stance === 'prone' ? 'stand' : 'prone'; });
+
+    initPeer();
+  </script>
+</body>
+</html>
